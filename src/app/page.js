@@ -1,7 +1,13 @@
 import React from 'react'
-
+import Herosection from '@/Components/Herosection'
+import Cardsection from '@/Components/Cardsection'
+import Footersection from '@/Components/Footersection'
 export default function Home() {
   return (
-    <div><center>Home page</center></div>
+    <div>
+    <Herosection />
+    <Cardsection />
+    <Footersection />
+    </div>
   )
 }
