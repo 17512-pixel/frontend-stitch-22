@@ -1,6 +1,6 @@
 import { Prompt } from "next/font/google";
-import "./globals.css";
-import Navbar from "../Components/Navigation"
+import "../../globals.css";
+import Navbar from "@/Components/Navigation";
 const prompt = Prompt({
   subsets: ["thai", "latin"],
   weight: ["300"],
