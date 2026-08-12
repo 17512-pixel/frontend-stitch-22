@@ -9,8 +9,8 @@ const prompt = Prompt({
 });
 
 export const metadata = {
-  title: "กล้องดิจิตอลมือสอง",
-  description: "ร้านสำหรับขายกล้องดิจิตอลมือสอง",
+  title: "Ohana Stitch",
+  description: "Ohana Stitch",
 };
 
 export default function RootLayout({ children }) {

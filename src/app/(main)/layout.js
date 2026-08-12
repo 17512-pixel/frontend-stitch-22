@@ -8,8 +8,8 @@ const prompt = Prompt({
 });
 
 export const metadata = {
-  title: "กล้องดิจิตอลมือสอง",
-  description: "ร้านสำหรับขายกล้องดิจิตอลมือสอง",
+  title: "Stitch",
+  description: "Stitch shop",
 };
 
 export default function RootLayout({ children }) {
