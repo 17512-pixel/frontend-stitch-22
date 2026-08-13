@@ -1,190 +1,206 @@
-'use client'
+"use client";
 
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
+import React, { useState } from 'react';
+import Swal from 'sweetalert2';
 
-export default function LoginModal({ isOpen, onClose }) {
-  // 1. State ควบคุมโหมด (True = Login, False = Register)
-  const [isLoginMode, setIsLoginMode] = useState(true)
+export default function RegisterModal({ isOpen, onClose }) {
+  const [form, setForm] = useState({
+    txt_firstname: "",
+    txt_lastname: "",
+    txt_username: "",
+    txt_password: ""
+  });
 
-  // 2. State สำหรับเก็บข้อมูลฟอร์ม
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  if (!isOpen) return null;
 
-  // 3. รีเซ็ตฟอร์มกลับเป็นหน้า Login เสมอ เมื่อเปิด Modal ขึ้นมาใหม่
-  useEffect(() => {
-    if (isOpen) {
-      setIsLoginMode(true)
-      setFirstName('')
-      setLastName('')
-      setEmail('')
-      setPassword('')
-    }
-  }, [isOpen])
+  const handleChange = (e) => {
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value,
+    });
+  };
 
-  if (!isOpen) return null
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const response = await fetch("https://api.itdev.cmtc.ac.th/users", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ 
+          firstname: form.txt_firstname, 
+          lastname: form.txt_lastname,
+          username: form.txt_username,
+          password: form.txt_password
+        }), 
+      });
 
-  // 4. ฟังก์ชันจัดการเมื่อกดปุ่ม Submit
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    if (isLoginMode) {
-      console.log('เข้าสู่ระบบด้วย:', { email, password })
-      // Logic เข้าสู่ระบบ
-    } else {
-      console.log('สมัครสมาชิกด้วย:', { firstName, lastName, email, password })
-      // Logic สมัครสมาชิก
-    }
-  }
+      const result = await response.json();
+
+      if (response.ok) {
+        await Swal.fire({ 
+          icon: "success", 
+          title: `บันทึกสำเร็จ (status: ${response.status})`, 
+          text: "เพิ่มข้อมูลผู้ใช้เรียบร้อยแล้ว", 
+          confirmButtonText: "ตกลง", 
+          confirmButtonColor: "#2E75B6", 
+        });
+
+        setForm({
+          txt_firstname: "",
+          txt_lastname: "",
+          txt_username: "",
+          txt_password: ""
+        });
+        
+        onClose(); // ปิด Modal เมื่อสมัครสำเร็จ
+      } else if (response.status === 400) {
+        await Swal.fire({ 
+          icon: "warning", 
+          title: `ข้อมูลไม่ถูกต้อง (status: ${response.status})`, 
+          text: result.message || "เกิดข้อผิดพลาด", 
+          confirmButtonText: "ตกลง", 
+          confirmButtonColor: "#fecc00", 
+        });
+      } else if (response.status === 500) {
+        await Swal.fire({
+          icon: "error", 
+          title: `เกิดข้อผิดพลาดที่เซิร์ฟเวอร์ (status: ${response.status})`, 
+          text: result.message || "เกิดข้อผิดพลาด", 
+          confirmButtonText: "ตกลง", 
+          confirmButtonColor: "#fe0505", 
+        }); 
+      } 
+    } catch (error) {
+      await Swal.fire({ 
+        icon: "warning", 
+        title: "ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้", 
+        text: "กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต แล้วลองใหม่อีกครั้ง", 
+        confirmButtonText: "ตกลง", 
+        confirmButtonColor: "#fc006dcc", 
+      }); 
+    } 
+  };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#070D1D]/70 backdrop-blur-md p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
       
-      {/* กล่อง Modal สไตล์ Glassmorphism พร้อมออร่าเรืองแสง */}
-      <div className="relative w-full max-w-md bg-[#0B132B]/90 backdrop-blur-xl rounded-3xl shadow-[0_0_50px_rgba(6,182,212,0.15)] border border-cyan-500/30 p-8 transform transition-all animate-in fade-in zoom-in-95 duration-200 text-white overflow-hidden">
+      {/* Modal Card */}
+      <div className="relative w-full max-w-md rounded-3xl border border-cyan-500/30 bg-[#0B132B]/95 p-6 sm:p-8 shadow-[0_0_50px_rgba(6,182,212,0.15)] text-white">
         
-        {/* แสงฟุ้งเวทมนตร์ภายในกล่อง */}
-        <div className="absolute -top-12 -right-12 w-36 h-36 bg-pink-500/20 blur-3xl pointer-events-none rounded-full" />
-        <div className="absolute -bottom-12 -left-12 w-36 h-36 bg-cyan-500/20 blur-3xl pointer-events-none rounded-full" />
-
-        {/* ปุ่มปิด Modal */}
-        <button
+        {/* Close Button (X) */}
+        <button 
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 text-slate-400 hover:text-white hover:bg-slate-800/60 rounded-full transition-colors z-20"
+          className="absolute top-5 right-5 text-gray-400 hover:text-white transition text-xl w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          ✕
         </button>
 
-        {/* ส่วนหัว (Header & Logo) */}
-        <div className="text-center mb-8 mt-2 relative z-10">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-pink-500 text-white font-black text-2xl shadow-[0_0_20px_rgba(6,182,212,0.4)] mb-3">
-            🌺
+        {/* Logo Header */}
+        <div className="flex flex-col items-center text-center mb-6">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-400 via-pink-500 to-purple-600 p-0.5 shadow-[0_0_20px_rgba(236,72,153,0.4)] mb-3 flex items-center justify-center">
+            <div className="w-full h-full bg-[#0B132B] rounded-[14px] flex items-center justify-center text-2xl">
+              🌺
+            </div>
           </div>
-          <h2 className="text-2xl font-black tracking-tight bg-gradient-to-r from-cyan-300 via-pink-300 to-amber-200 bg-clip-text text-transparent">
-            {isLoginMode ? 'ยินดีต้อนรับกลับ Ohana' : 'เข้าร่วมครอบครัว Ohana'}
+          <h2 className="text-2xl font-bold bg-gradient-to-r from-white via-cyan-100 to-white bg-clip-text text-transparent">
+            สร้างบัญชีผู้ใช้ Ohana
           </h2>
-          <p className="mt-2 text-xs sm:text-sm text-cyan-100/70 font-light">
-            {isLoginMode
-              ? 'กรุณากรอกข้อมูลเพื่อเข้าสู่ระบบบัญชีกล่องสุ่มของคุณ'
-              : 'สมัครสมาชิกวันนี้ รับสิทธิพิเศษและส่วนลดสุ่มกล่อง Secret!'}
+          <p className="text-xs text-cyan-200/60 mt-1">
+            กรุณากรอกข้อมูลทั้ง 4 ช่องเพื่อเข้าร่วมเป็นส่วนหนึ่งกับพวกเรา ✨
           </p>
         </div>
 
-        {/* ฟอร์ม */}
-        <form onSubmit={handleSubmit} className="space-y-4 relative z-10">
+        {/* Form Inputs (4 ช่อง) */}
+        <form onSubmit={handleSubmit} className="space-y-4">
           
-          {/* ================= ส่วนที่เพิ่มมาเฉพาะหน้า Register ================= */}
-          {!isLoginMode && (
-            <div className="grid grid-cols-2 gap-3 animate-in fade-in slide-in-from-top-2 duration-300">
-              <div>
-                <label className="block text-xs font-semibold text-cyan-200 mb-1">
-                  ชื่อ
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-900/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all"
-                  placeholder="ชื่อจริง"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-cyan-200 mb-1">
-                  นามสกุล
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-900/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all"
-                  placeholder="นามสกุล"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* อีเมล */}
+          {/* ช่องที่ 1: ชื่อ */}
           <div>
-            <label className="block text-xs font-semibold text-cyan-200 mb-1">
-              อีเมล
+            <label className="block text-xs font-medium text-cyan-300 mb-1.5">
+              ชื่อจริง
             </label>
             <input
-              type="email"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-900/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all"
-              placeholder="stitch@ohana.com"
+              type="text"
+              name="txt_firstname"
+              value={form.txt_firstname}
+              onChange={handleChange}
+              placeholder="กรอกชื่อจริง..."
+              className="w-full rounded-xl bg-[#070D1D]/80 border border-slate-700/80 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400 transition"
             />
           </div>
 
-          {/* รหัสผ่าน */}
+          {/* ช่องที่ 2: นามสกุล */}
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-semibold text-cyan-200">
-                รหัสผ่าน
-              </label>
-              {isLoginMode && (
-                <Link
-                  href="/forgot-password"
-                  className="text-xs font-medium text-amber-300 hover:text-amber-200 transition-colors"
-                  onClick={onClose}
-                >
-                  ลืมรหัสผ่าน?
-                </Link>
-              )}
-            </div>
+            <label className="block text-xs font-medium text-cyan-300 mb-1.5">
+              นามสกุล
+            </label>
             <input
-              type="password"
               required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-900/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all"
-              placeholder="••••••••"
+              type="text"
+              name="txt_lastname"
+              value={form.txt_lastname}
+              onChange={handleChange}
+              placeholder="กรอกนามสกุล..."
+              className="w-full rounded-xl bg-[#070D1D]/80 border border-slate-700/80 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400 transition"
             />
           </div>
 
-          {/* ปุ่ม Submit */}
+          {/* ช่องที่ 3: Username */}
+          <div>
+            <label className="block text-xs font-medium text-cyan-300 mb-1.5">
+              ชื่อผู้ใช้งาน (Username)
+            </label>
+            <input
+              required
+              type="text"
+              name="txt_username"
+              value={form.txt_username}
+              onChange={handleChange}
+              placeholder="ตั้งชื่อผู้ใช้งาน..."
+              className="w-full rounded-xl bg-[#070D1D]/80 border border-slate-700/80 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400 transition"
+            />
+          </div>
+
+          {/* ช่องที่ 4: Password */}
+          <div>
+            <label className="block text-xs font-medium text-cyan-300 mb-1.5">
+              รหัสผ่าน (Password)
+            </label>
+            <input
+              required
+              type="password"
+              name="txt_password"
+              value={form.txt_password}
+              onChange={handleChange}
+              placeholder="••••••••"
+              className="w-full rounded-xl bg-[#070D1D]/80 border border-slate-700/80 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400 transition"
+            />
+          </div>
+
+          {/* Submit Button */}
           <button
             type="submit"
-            className="w-full flex justify-center py-3 px-4 mt-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-cyan-500 via-blue-600 to-pink-500 hover:from-cyan-400 hover:to-pink-400 shadow-[0_0_20px_rgba(6,182,212,0.4)] active:scale-95 transition-all"
+            className="w-full mt-2 rounded-xl bg-gradient-to-r from-cyan-400 via-blue-500 to-pink-500 py-3 text-sm font-extrabold text-white shadow-[0_0_20px_rgba(6,182,212,0.3)] transition hover:opacity-95 active:scale-98"
           >
-            {isLoginMode ? 'เข้าสู่ระบบ ✨' : 'สมัครสมาชิก 🤙'}
+            สมัครสมาชิก 🚀
           </button>
         </form>
 
-        {/* ตัวคั่น (Divider) */}
-        <div className="mt-6 mb-5 relative z-10">
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-800" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="px-3 bg-[#0B132B] text-slate-400">หรือ</span>
-            </div>
-          </div>
+        {/* Footer Link */}
+        <div className="mt-6 text-center text-xs text-gray-400">
+          มีบัญชีผู้ใช้อยู่แล้ว?{" "}
+          <button 
+            type="button"
+            onClick={onClose}
+            className="font-bold text-cyan-400 hover:underline"
+          >
+            เข้าสู่ระบบ
+          </button>
         </div>
 
-        {/* ส่วนปุ่มสลับโหมด (Toggle) */}
-        <div className="text-center relative z-10">
-          <p className="text-xs text-slate-400">
-            {isLoginMode ? 'ยังไม่มีบัญชีใช่ไหม? ' : 'มีบัญชีอยู่แล้วใช่ไหม? '}
-            <button
-              type="button"
-              onClick={() => setIsLoginMode(!isLoginMode)}
-              className="font-bold text-cyan-300 hover:text-cyan-200 transition-colors ml-1 underline underline-offset-4"
-            >
-              {isLoginMode ? 'สมัครสมาชิกเลย' : 'เข้าสู่ระบบ'}
-            </button>
-          </p>
-        </div>
-        
       </div>
     </div>
-  )
+  );
 }
